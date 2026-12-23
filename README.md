@@ -1,20 +1,61 @@
-<p align="center"><img src="ui/emblem.webp" width="240" alt="The iCPU and More emblem. The letters CPU form an eye on a circuit board"></p>
+<p align="center">
+  <img src="docs/hero.png" alt="iCPU and More, with the widget listing the programs that use the most CPU, memory and GPU" width="100%">
+</p>
 
-<h1 align="center">iCPU and More</h1>
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-1f9fb0?style=for-the-badge" alt="Download for Windows" height="36"></a>
+</p>
 
-A small Windows desktop widget that shows what is using your CPU, memory and GPU. It also closes programs that are safe to close.
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20and%2011-1b6470?style=flat-square&labelColor=30363d" alt="Windows 10 and 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1b6470?style=flat-square&labelColor=30363d" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Built%20with-Tauri%20and%20Rust-1b6470?style=flat-square&labelColor=30363d" alt="Built with Tauri and Rust">
+</p>
 
-![The closed widget beside the open one. The open one lists programs by name, with a question about closing one node process](docs/widget.png)
+<p align="center">
+  <a href="#what-it-shows">What it shows</a> ·
+  <a href="#installing">Installing</a> ·
+  <a href="#using-it">Using it</a> ·
+  <a href="#what-can-be-closed">What can be closed</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#building">Building</a>
+</p>
 
-[Download](../../releases/latest) · [Using it](#using-it) · [What can be closed](#what-can-be-closed) · [Privacy](#privacy) · [Building](#building)
+This small desktop widget shows what is using your CPU, memory and GPU. It groups processes by program, keeps everything Windows needs out of reach, and closes the rest when you ask it to. It never connects to the internet itself.
 
 ## What it shows
 
-- **CPU, memory and GPU**, each with the program using the most. A figure turns yellow at 75% and red at 90%, and you can change both.
-- **Programs grouped by name.** Open one to see its PIDs, and close one of them or all of them.
-- **System Essentials**, one row with the combined use of everything Windows needs. It can't be opened or closed.
-- **Needs admin**, a list of services and programs that Windows won't let an ordinary program close. You can look but not close.
-- **Slow moments**, a list of times the PC slowed down and what was busiest.
+| On the widget | What it is |
+|:--|:--|
+| **CPU, memory, GPU** | How busy each one is, and the program using the most. A figure turns yellow at 75% and red at 90%, and you can change both. |
+| **Programs** | Everything you can close, grouped by name |
+| **Needs admin** | Services and programs that Windows won't let an ordinary program close. You can look but not close. |
+| **System Essentials** | One row for everything Windows needs. It can't be opened or closed. |
+| **Slow moments** | Times the PC slowed down, and what was busiest |
+
+### Close one PID, or all of them
+
+Open a program to see its PIDs. Closing takes a one-second hold, so a stray click can't do it.
+
+<img src="docs/closing.png" alt="The open list with node's four PIDs, beside the same list asking whether to close one of them" width="100%">
+
+### Out of the way until you need it
+
+The widget fades while your mouse is somewhere else. With Click thru on, clicks go to whatever is behind it.
+
+<img src="docs/views.png" alt="The standard view, beside the one-line Glance view at full strength and faded" width="100%">
+
+### Ten themes, each in dark and light
+
+<img src="docs/themes.png" alt="Six of the themes: Voltage, Violet Hour, Clean Slate, Molten, Abyss and Deep Navy" width="100%">
+
+### Settings for the rest
+
+Choose which figures show and in what order, how faint the widget gets, and where it sits on your screen.
+
+<img src="docs/settings.png" alt="The Widget page in Settings" width="100%">
+
+<sub>The pictures show the app's own windows with made-up figures.</sub>
 
 ## Installing
 
@@ -68,10 +109,6 @@ The menu changes most things straight away:
 With Click thru on, the widget stays faint until you hold Ctrl over it. A question about closing something is always solid.
 
 Settings has all of these, plus the seconds before it fades, the warning levels and "Start with Windows".
-
-![The Themes page in Settings](docs/settings.png)
-
-<sub>The pictures show the app's own pages with made-up figures.</sub>
 
 ## What can be closed
 
@@ -127,7 +164,7 @@ The newest 200 are kept. You can read and clear them in Settings.
 
 ## What it costs
 
-On a 16-thread PC under full load, the whole app used about 0.1% of the CPU with the list closed, 0.2 to 0.4% with it open, and 0.02% while hidden. It used about 105 MB of memory on the screen and 15 MB hidden.
+On a 16-thread PC under full load, the whole app used about 0.1% of the CPU with the list closed, 0.2 to 0.4% with it open, and 0.02% while hidden. It used about 115 MB of memory on the screen and 15 MB hidden.
 
 ## Privacy
 
