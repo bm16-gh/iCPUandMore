@@ -49,6 +49,47 @@ function theme() {
   if (css !== styled) document.documentElement.style.cssText = styled = css;
 }
 
+/** What the widget shows, and in which order. */
+function arrangeFace() {
+  card.classList.toggle("glance", view.view === "glance");
+  card.classList.toggle("quiet", !view.busiest);
+  card.querySelector(".face img").hidden = !view.emblem;
+  const sorted = view.order.map((k) => meters.find((m) => m.dataset.sort === k));
+  if (sorted.some((m, i) => m.parentNode.children[i] !== m)) sorted[0].parentNode.append(...sorted);
+  for (const m of meters) m.hidden = view.off.includes(m.dataset.sort);
+}
+
+// ---------- how solid it is ----------
+
+let inside = false; // the mouse is on the widget
+let idle = false; // and hasn't been for a while
+let through = true; // with click thru on, until the app says Ctrl is held
+let idleTimer;
+
+function dim() {
+  let solid = view.opacity;
+  if (view.click_through && through) solid = Math.min(solid, view.click_opacity);
+  if (view.fade && idle) solid = Math.min(solid, view.fade_opacity);
+  // A question about closing something has to be easy to read.
+  card.style.opacity = (ask ? 100 : solid) / 100;
+}
+
+/** Someone is using it, or just was. Start counting again. */
+function stir() {
+  clearTimeout(idleTimer);
+  idle = false;
+  if (!view) return;
+  dim();
+  if (!inside && view.fade) idleTimer = setTimeout(() => (ask ? stir() : ((idle = true), dim())), view.fade_after * 1000);
+}
+
+function enter(now) {
+  if (inside === now) return;
+  inside = now;
+  tell("hover", { over: now });
+  stir();
+}
+
 let sent = "";
 function fit() {
   const [width, height] = [card.offsetWidth, card.offsetHeight];
@@ -61,6 +102,8 @@ function fit() {
 function draw(asked = false) {
   if (!view) return;
   card.hidden = false;
+  arrangeFace();
+  dim();
   for (const m of meters) {
     const k = m.dataset.sort;
     const v = view.totals[k];
@@ -122,10 +165,14 @@ function forget() {
 }
 
 function take(v) {
+  const was = view;
   view = v;
   now = index(v);
   theme();
-  card.style.opacity = v.opacity / 100;
+  const differs = (...names) => was && names.some((n) => was[n] !== v[n]);
+  // Changing how faint it gets shows it straight away.
+  if (v.fade && !inside && differs("fade", "fade_opacity")) idle = true;
+  else if (!was || differs("opacity", "fade", "fade_after", "click_through", "click_opacity")) stir();
   if (v.elevated && ask) drop();
   else draw();
 }
@@ -141,6 +188,17 @@ async function showing() {
   if (!sort || told !== text) return;
   const v = await tell("view");
   if (v && told === text) take(v);
+}
+
+/** Open the list sorted by one figure, or close it. */
+function sortBy(k) {
+  sort = k;
+  if (!sort) {
+    shown = null;
+    over = false;
+  }
+  draw(true);
+  showing();
 }
 
 function say(text) {
@@ -238,7 +296,7 @@ function stop() {
   if (ask?.late) drop();
 }
 
-const inside = (x, y) => {
+const onHold = (x, y) => {
   const r = box.hold.getBoundingClientRect();
   return x >= r.left && x < r.right && y >= r.top && y < r.bottom;
 };
@@ -254,7 +312,7 @@ box.hold.addEventListener("pointerdown", (e) => {
     hold.held += Math.min(100, t - hold.last);
     hold.last = t;
     if (hold.held < HOLD) return;
-    if (inside(hold.x, hold.y)) complete();
+    if (onHold(hold.x, hold.y)) complete();
     else stop();
   }, 50);
 });
@@ -262,7 +320,7 @@ box.hold.addEventListener("pointermove", (e) => {
   if (!hold) return;
   hold.x = e.clientX;
   hold.y = e.clientY;
-  if (!(e.buttons & 1) || !inside(e.clientX, e.clientY)) stop();
+  if (!(e.buttons & 1) || !onHold(e.clientX, e.clientY)) stop();
 });
 for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) box.hold.addEventListener(n, stop);
 $("list").addEventListener("scroll", stop);
@@ -283,13 +341,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.sort) {
-    sort = sort === b.dataset.sort ? null : b.dataset.sort;
-    if (!sort) {
-      shown = null;
-      over = false;
-    }
-    draw(true);
-    showing();
+    sortBy(sort === b.dataset.sort ? null : b.dataset.sort);
   } else if (b.dataset.open) {
     const name = b.dataset.open;
     if (!open.delete(name) && !b.classList.contains("gone")) open.add(name);
@@ -319,8 +371,10 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") drop();
 });
 addEventListener("blur", drop);
+document.documentElement.addEventListener("mouseenter", () => enter(true));
+document.documentElement.addEventListener("mouseleave", () => enter(false));
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) return;
+  if (!document.hidden) return stir();
   over = false;
   drop();
 });
@@ -354,6 +408,21 @@ document.addEventListener("contextmenu", (e) => {
 systemDark.addEventListener("change", () => view && theme());
 new ResizeObserver(fit).observe(card);
 await listen("view", (e) => take(e.payload));
+await listen("through", (e) => {
+  through = e.payload;
+  if (through) {
+    // It can't tell that the mouse has left.
+    over = false;
+    enter(false);
+  }
+  draw();
+});
+await listen("list", (e) => {
+  if (e.payload === !!sort) return;
+  drop();
+  sortBy(e.payload ? view.order.find((k) => !view.off.includes(k)) : null);
+  stir();
+});
 showing();
 const first = await tell("view");
 if (first && !view) take(first);

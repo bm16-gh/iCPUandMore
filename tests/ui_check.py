@@ -28,8 +28,13 @@ STUB = r"""
   });
   const program = (name, ...folders) => ({ name, frozen: false, folders: folders.map(([folder, ids]) => ({ folder, label: folder.split("\\").pop(), ids })) });
   const evil = `<img src=x onerror=window.hacked=1>`;
+  window.settings = {
+    theme: "Clean Slate", mode: "dark", view: "standard", emblem: true, busiest: true, order: ["cpu", "memory", "gpu"], off: [], lock_layout: true,
+    place: "front", peek: true, corner: "free", lock_position: false, click_through: false, click_opacity: 50, size: 100, opacity: 100,
+    fade: true, fade_opacity: 40, fade_after: 5, yellow: 75, red: 90, start_with_windows: false,
+  };
   window.data = {
-    theme: "Clean Slate", mode: "dark", opacity: 100, elevated: false,
+    ...settings, elevated: false,
     totals: { cpu: 61, cpu_level: 0, memory: 78, memory_level: 1, gpu: 58, gpu_level: 0 },
     under: { cpu: "UnrealEditor 35%", memory: "49.8 of 63.9 GB, chrome 13.5 GB", gpu: "UnrealEditor 58%" },
     programs: [
@@ -66,17 +71,19 @@ STUB = r"""
   window.calls = [];
   addEventListener('pointerdown', () => (window.downAt = performance.now()), true);
   window.reply = { question: null, close_it: null }; // a test can put a function here
-  let token = 0, heard;
+  let token = 0;
+  const heard = {};
   const app = {
     view: () => make(),
     showing: (a) => { told = a; },
     question: (a) => ({ token: ++token, title: a.id ? `Close ${a.name}, PID ${parseInt(a.id)}?` : `Close all ${a.name} PIDs?`, warnings: a.name === "claude" ? ["Also stops 5 terminals", "The widget was started from here"] : [] }),
     close_it: () => ({ message: "Closed it.", still_open: false }),
   };
-  window.push = () => heard({ payload: make() });
+  window.push = () => heard.view({ payload: make() });
+  window.send = (name, payload) => heard[name]({ payload });
   window.__TAURI__ = {
     core: { invoke: async (name, args) => { calls.push([name, args, performance.now()]); return (reply[name] ?? app[name] ?? (() => null))(args); } },
-    event: { listen: async (name, f) => { if (name === "view") heard = f; return () => {}; } },
+    event: { listen: async (name, f) => { heard[name] = f; return () => {}; } },
   };
 })();
 """
@@ -515,6 +522,85 @@ def odd(new):
     g.done()
 
 
+def looks(new):
+    g = new()
+    solid = lambda: g.js("Number(card.style.opacity)")
+    mouse = lambda what: g.js(f"document.documentElement.dispatchEvent(new MouseEvent('mouse{what}'))")
+    put = lambda change: g.js(f"Object.assign(data, {change}); push()")
+    mouse("enter")
+    put("{opacity: 90}")
+    g.wait(9000)
+    ok("it doesn't fade while the mouse is on it", solid() == .9)
+    mouse("leave")
+    g.wait(4800)
+    ok("nor just after", solid() == .9)
+    g.wait(400)
+    ok("then it fades", solid() == .4)
+    g.js("push()")
+    ok("new figures don't bring it back", solid() == .4)
+    put("{fade_opacity: 30}")
+    ok("choosing how faint shows it at once", solid() == .3)
+    put("{opacity: 80}")
+    ok("so does choosing how solid", solid() == .8)
+    g.wait(5200)
+    mouse("enter")
+    ok("the mouse brings it back", solid() == .8)
+    ok("the app is told where the mouse is", [c["over"] for c in g.calls("hover")] == [True, False, True])
+    g.start("UnrealEditor").ask()
+    ok("a question is always solid", solid() == 1)
+    mouse("leave")
+    g.wait(6000)
+    ok("even with the mouse away", g.asking() and solid() == 1)
+    g.p.keyboard.press("Escape")
+    ok("and not after it", solid() == .8)
+    put("{fade: false}")
+    g.wait(9000)
+    ok("fading can be off", solid() == .8)
+
+    put("{click_through: true}")
+    ok("click thru makes it fainter", solid() == .5)
+    g.js("send('through', false)")
+    ok("until Ctrl is held", solid() == .8)
+    mouse("enter")
+    g.js("send('through', true)")
+    ok("and after", solid() == .5 and g.calls("hover")[-1] == {"over": False})
+    put("{click_through: false}")
+
+    g.js("send('list', false)")
+    g.wait(40)
+    ok("Close list closes it", g.p.locator("#open").is_hidden() and g.calls("showing")[-1]["list"] is False)
+    g.js("send('list', true)")
+    g.wait(40)
+    ok("Open list opens it", g.p.locator("#open").is_visible() and g.calls("showing")[-1]["list"] is True)
+    g.js("send('list', false)")
+
+    put("{order: ['gpu', 'cpu', 'memory'], off: ['cpu']}")
+    seen = lambda: g.js("[...document.querySelectorAll('.m')].filter((m) => m.offsetHeight).map((m) => m.dataset.sort)")
+    ok("the figures follow the layout", seen() == ["gpu", "memory"])
+    g.js("send('list', true)")
+    ok("Open list sorts by one that shows", g.p.locator("[data-sort=gpu]").get_attribute("aria-expanded") == "true")
+    g.js("send('list', false)")
+    put("{order: ['cpu', 'memory', 'gpu'], off: [], busiest: false}")
+    ok("the busiest programs can be hidden", g.p.locator(".m small:visible").count() == 0)
+    g.shot("12-quiet")
+    put("{busiest: true, emblem: false}")
+    ok("so can the emblem", g.p.locator(".face img").is_hidden() and g.js("card.offsetWidth") == 450)
+    g.shot("13-no-emblem")
+    put("{emblem: true, view: 'glance'}")
+    g.wait(60)
+    size = g.calls("fit")[-1]
+    ok("glance is smaller", size["width"] < 400 and size["height"] < 70)
+    ok("and nothing in it is cut off", g.js("card.scrollWidth <= card.clientWidth"))
+    g.shot("14-glance")
+    put("{emblem: false}")
+    g.shot("15-glance-no-emblem")
+    g.p.click("[data-sort=cpu]")
+    g.wait(60)
+    ok("it still opens", g.js("card.offsetWidth") == 450 and g.p.locator("#list > *").count() > 3)
+    g.shot("16-glance-open")
+    g.done()
+
+
 def main():
     if SHOTS:
         SHOTS.mkdir(parents=True, exist_ok=True)
@@ -538,7 +624,7 @@ def main():
             results.put(here.lines)
             browser.close()
 
-    halves = ((holding, clicks, opening), (ways_out, force, steady, dragging, odd))
+    halves = ((holding, clicks, opening), (looks,), (ways_out, force, steady, dragging, odd))
     with ThreadPoolExecutor(len(halves)) as pool:
         for tests in halves:
             pool.submit(run, tests)

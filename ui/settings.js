@@ -10,7 +10,7 @@ const error = el("div", "", { id: "error", role: "alert" });
 let problem = ""; // why the last change was refused
 
 let s; // the settings, the version and the slow moments
-let tab = "Themes";
+let tab = window.TAB || "Themes"; // the app can ask for one
 let checks = []; // bring each control on this page up to date
 
 async function ask(what, args) {
@@ -61,12 +61,12 @@ function choice(label, name, options, more) {
   return row(label, box, more);
 }
 
-function slider(label, name, min, max, step, more, tint = "--ac") {
+function slider(label, name, min, max, step, more, tint = "--ac", unit = "%") {
   const out = el("output");
   const i = el("input", "", { type: "range", min, max, step, ariaLabel: label });
   i.style.setProperty("--tint", `var(${tint})`);
   const show = () => {
-    put(out, `${i.value}%`);
+    put(out, `${i.value}${unit}`);
     i.style.setProperty("--at", `${((i.value - min) / (max - min)) * 100}%`);
   };
   i.oninput = () => (show(), change({ [name]: Number(i.value) }));
@@ -102,7 +102,7 @@ const LABELS = { cpu: "CPU", memory: "Memory", gpu: "GPU", "input and output": "
 
 const pages = {
   Themes: () => [
-    choice("Dark or light", "mode", [["system", "Same as Windows"], ["dark", "Dark"], ["light", "Light"]]),
+    choice("Dark or light", "mode", [["system", "Match system"], ["dark", "Dark"], ["light", "Light"]]),
     el("div", "cards", {}, ...THEMES.map(([name]) => {
       const mini = el("span", "mini", {}, ...[["CPU", 38], ["Memory", 78], ["GPU", 93]].flatMap(([label, n], level) => {
         const i = el("i");
@@ -119,17 +119,58 @@ const pages = {
   ],
   Widget: () => [
     el("h2", "", {}, "Look"),
-    slider("Size", "size", 75, 150, 5),
-    slider("Opacity", "opacity", 40, 100, 5),
+    choice("View", "view", [["standard", "Standard"], ["glance", "Glance"]], "Glance puts the figures on one line"),
+    toggle("Emblem", "emblem"),
+    toggle("Busiest program", "busiest", "Under each figure in the standard view"),
+    slider("Size", "size", 75, 200, 5),
+    el("h2", "", {}, "Opacity"),
+    slider("Opacity", "opacity", 30, 100, 5, "While you’re using it. A question about closing is always solid."),
+    toggle("Inactive fade", "fade", "Fades while the mouse is somewhere else"),
+    slider("Faded opacity", "fade_opacity", 15, 100, 5),
+    slider("Fade after", "fade_after", 1, 60, 1, "Seconds since the mouse left", "--ac", " s"),
     el("h2", "", {}, "Warning levels"),
     slider("Turn yellow at", "yellow", 30, 98, 1, "For CPU, memory and GPU", "--wn"),
     slider("Turn red at", "red", 31, 99, 1, "Always above yellow", "--bad"),
     el("h2", "", {}, "Window"),
-    toggle("Keep in front", "on_top", "Stays above your other windows"),
+    choice("Keep it", "place", [["front", "In front"], ["normal", "Normal"], ["behind", "Behind"]], "Whether it stays above or below your other windows"),
+    toggle("Come forward under the mouse", "peek", "When it’s kept behind other windows"),
+    choice("Pin to", "corner", [["free", "None"], ["tl", "Top left"], ["tr", "Top right"], ["bl", "Bottom left"], ["br", "Bottom right"]], "Dragging it unpins it"),
+    toggle("Lock position", "lock_position", "Stops it being dragged by accident"),
+    toggle("Click thru", "click_through", "Clicks go to what’s behind the widget. Hold Ctrl to use the widget itself."),
+    slider("Click thru opacity", "click_opacity", 15, 100, 5, "How solid it looks until you hold Ctrl over it"),
     toggle("Start with Windows", "start_with_windows"),
     el("h2", "", {}, "Start over"),
     row("Restore defaults", twice("Restore…", "Yes, restore", () => ask("reset")), "Puts every setting back. The widget stays where it is, and slow moments are kept."),
   ],
+  Layout: () => {
+    const NAMES = { cpu: "CPU", memory: "Memory", gpu: "GPU" };
+    const list = el("div");
+    const button = (text, label, disabled, act) => el("button", "btn", { type: "button", ariaLabel: label, disabled, onclick: act }, text);
+    let drawn;
+    checks.push(() => {
+      const text = JSON.stringify([s.order, s.off, s.lock_layout]);
+      if (text === drawn) return;
+      drawn = text;
+      const focused = list.contains(document.activeElement) && document.activeElement.ariaLabel;
+      const move = (i, by) => {
+        const order = [...s.order];
+        [order[i], order[i + by]] = [order[i + by], order[i]];
+        change({ order });
+      };
+      list.replaceChildren(...s.order.map((k, i) => {
+        const shows = !s.off.includes(k);
+        const last = shows && s.off.length === s.order.length - 1;
+        const flip = el("button", "switch", { type: "button", role: "switch", ariaLabel: `Show ${NAMES[k]}`, ariaChecked: String(shows), disabled: s.lock_layout || last, onclick: () => change({ off: shows ? [...s.off, k] : s.off.filter((x) => x !== k) }) });
+        return row(NAMES[k], el("div", "slide", {}, button("↑", `Move ${NAMES[k]} up`, s.lock_layout || !i, () => move(i, -1)), button("↓", `Move ${NAMES[k]} down`, s.lock_layout || i === s.order.length - 1, () => move(i, 1)), flip));
+      }));
+      if (focused) [...list.querySelectorAll("button")].find((b) => b.ariaLabel === focused)?.focus();
+    });
+    return [
+      el("p", "d", {}, "The figures on the widget, and their order. At least one always shows."),
+      toggle("Lock layout", "lock_layout", "Turn this off to change the figures"),
+      list,
+    ];
+  },
   "Slow moments": () => {
     const list = el("div");
     let drawn;
@@ -213,5 +254,6 @@ systemDark.addEventListener("change", draw);
 addEventListener("focus", refresh);
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 await listen("settings", (e) => take(e.payload));
+await listen("go", (e) => e.payload && go(e.payload));
 await document.fonts.ready;
 invoke("ready");

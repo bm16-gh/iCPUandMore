@@ -2,5 +2,5 @@
   "identifier": "widget",
   "description": "The widget. It can ask to close something, but the app decides whether that's allowed.",
   "windows": ["widget"],
-  "permissions": ["core:event:allow-listen", "allow-view", "allow-showing", "allow-question", "allow-close-it", "allow-cancel", "allow-fit", "allow-drag", "allow-menu"]
+  "permissions": ["core:event:allow-listen", "allow-view", "allow-showing", "allow-question", "allow-close-it", "allow-cancel", "allow-fit", "allow-drag", "allow-hover", "allow-menu"]
 }

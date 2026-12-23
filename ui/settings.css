@@ -20,7 +20,7 @@ main .d { font-size: 13px; }
 .btn { flex: none; height: 34px; padding: 0 16px; border: 1px solid var(--bd); border-radius: 8px; background: var(--fld); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .btn:hover { border-color: var(--dm); }
 .btn.sure { border-color: var(--bad); color: var(--bad); }
-.btn:disabled { opacity: .55; }
+:is(.btn, .switch):disabled { opacity: .55; }
 .switch { flex: none; width: 36px; height: 20px; padding: 3px; border-radius: 10px; background: var(--dm); }
 .switch::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); }
 .switch[aria-checked=true] { background: var(--ac); }

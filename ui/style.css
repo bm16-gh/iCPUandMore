@@ -20,7 +20,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .d { color: var(--dm); }
 .bad { color: var(--bad); }
 
-.w { width: 450px; padding: 12px 18px; border: 1px solid var(--bd); border-radius: 12px; background: var(--bg); }
+.w { transition: opacity .25s; width: 450px; padding: 12px 18px; border: 1px solid var(--bd); border-radius: 12px; background: var(--bg); }
 .face { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; }
 .face img { display: block; width: 96px; height: 96px; }
 
@@ -36,6 +36,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .l1 .n { color: var(--wn); }
 .l2 .bar i { background: var(--bad); }
 .l2 .n { color: var(--bad); }
+
+.face:has(img[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.quiet .m small { display: none; }
+
+/* Glance: names and numbers on one line. */
+.glance:has(#open[hidden]) { width: max-content; }
+.glance .face { grid-template-columns: 36px auto; }
+.glance .face:has(img[hidden]) { grid-template-columns: auto; }
+.glance .face img { width: 36px; height: 36px; }
+.glance .face > div { display: flex; gap: 20px; }
+.glance .m { display: flex; gap: 6px; align-items: baseline; width: auto; }
+.glance .m .n { min-width: 40px; text-align: left; }
+.glance .m :is(.bar, small) { display: none; }
 
 /* ---------- rows ---------- */
 .r { display: grid; grid-template-columns: minmax(0, 1fr) 42px 54px 44px 46px; gap: 0 8px; align-items: center; width: 100%; min-height: 32px; border-top: 1px solid var(--rl); font-variant-numeric: tabular-nums; }

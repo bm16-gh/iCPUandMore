@@ -35,9 +35,9 @@ pub struct Sums {
 
 #[derive(Clone, Serialize)]
 pub struct View {
-    theme: String,
-    mode: String,
-    opacity: u32,
+    /// The page takes its look from these.
+    #[serde(flatten)]
+    settings: Settings,
     elevated: bool,
     totals: Totals,
     under: Under,
@@ -204,9 +204,7 @@ pub fn build(l: &Latest, showing: &Showing, s: &Settings, slow: &[Moment]) -> Vi
     // Closed, the page draws none of these. Leaving them out lets the app see that nothing on screen changed.
     let seen = |s: Sums| if showing.list { s } else { Sums::default() };
     View {
-        theme: s.theme.clone(),
-        mode: s.mode.clone(),
-        opacity: s.opacity,
+        settings: s.clone(),
         elevated: l.elevated,
         totals: Totals { cpu: t.cpu.round(), cpu_level: level(t.cpu), memory: memory.round(), memory_level: level(memory.max(commit)), gpu: t.gpu.map(f32::round), gpu_level: level(t.gpu.unwrap_or(0.0)) },
         under: Under { cpu: percent(most(&|s| s.cpu as f64), &|s| s.cpu), memory: memory_text, gpu: percent(most(&|s| s.gpu.unwrap_or(0.0) as f64), &|s| s.gpu.unwrap_or(0.0)) },

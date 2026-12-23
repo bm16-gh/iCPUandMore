@@ -1,5 +1,5 @@
 /// Naming the commands here means a window can only use the ones its file in `capabilities` allows.
-const COMMANDS: &[&str] = &["view", "showing", "question", "close_it", "cancel", "fit", "drag", "menu", "settings", "change", "reset", "clear_slow", "ready"];
+const COMMANDS: &[&str] = &["view", "showing", "question", "close_it", "cancel", "fit", "drag", "hover", "menu", "settings", "change", "reset", "clear_slow", "ready"];
 
 fn main() {
     // Only load Windows' own DLLs from System32, so a file planted beside the program isn't picked up.

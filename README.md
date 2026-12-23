@@ -46,13 +46,28 @@ To remove the app, use Windows Settings, then Apps. Your settings and slow momen
 | See a program's PIDs | Click the program |
 | Close one PID | Point at it, click Close, then hold "Hold to close" for one second |
 | Close all of a program's PIDs | Open the program, click "Close all", then hold the button |
-| Move the widget | Drag it |
+| Move the widget | Drag it, or choose a corner under Position in the menu |
+| Click what's behind it | Turn on "Click thru" in the menu. Clicks then go through the widget. Hold Ctrl over it to click, right-click or drag the widget itself. |
 | Open the menu | Right-click the widget or the tray icon |
 | Hide or show it | Click the tray icon |
 | Change settings | Choose Settings in the menu |
-| Stop it | Choose Quit in the menu |
+| Stop it | Choose "Quit iCPU and More" in the menu |
 
-Settings has ten themes in dark and light, the widget's size and opacity, the warning levels, "Keep in front" and "Start with Windows".
+The menu changes most things straight away:
+
+| In the menu | What it does |
+|:--|:--|
+| Show | Standard view, or Glance view with the figures on one line. The emblem and the busiest programs can be hidden. |
+| Theme | Ten themes, in dark or light |
+| Position | In front of other windows, normal or behind them, and pinned to a corner or where you drag it |
+| Size, Opacity | How big it is, and how solid it is while you use it |
+| Inactive fade | How faint it gets when the mouse has been away for 5 seconds. The mouse brings it back. |
+| Edit layout | The order of CPU, Memory and GPU, and which of them show |
+| Lock position, Lock layout | Stop either one changing by accident |
+
+With Click thru on, the widget stays faint until you hold Ctrl over it. A question about closing something is always solid.
+
+Settings has all of these, plus the seconds before it fades, the warning levels and "Start with Windows".
 
 ![The Themes page in Settings](docs/settings.png)
 
@@ -142,6 +157,7 @@ cd src-tauri; cargo test; cargo build; cd ..
 python tests/ui_check.py         # the widget's page, with made-up data
 python tests/app_check.py        # the real app. It closes only programs it started.
 python tests/settings_check.py   # the real settings window
+python tests/menu_check.py       # the menu's commands. Run these one at a time.
 ```
 
 After `build.ps1`, these check the finished program. Quit the widget first.

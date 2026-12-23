@@ -49,8 +49,13 @@ fn fit(app: AppHandle, window: WebviewWindow, width: f64, height: f64) {
 }
 
 #[tauri::command]
-fn drag(window: WebviewWindow) {
-    let _ = window.start_dragging();
+fn drag(app: AppHandle, window: WebviewWindow) {
+    windows::drag(&app, &window);
+}
+
+#[tauri::command]
+fn hover(app: AppHandle, over: bool) {
+    windows::hover(&app, over);
 }
 
 #[tauri::command]
@@ -96,6 +101,20 @@ pub fn stage(what: &str) {
     }
 }
 
+/// A test can't click a system menu, so test builds also take the ids of menu items from a file.
+#[cfg(debug_assertions)]
+fn obey(app: &AppHandle) {
+    let Some(file) = store::test_folder().map(|d| d.join("menu.txt")) else { return };
+    let app = app.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let Ok(ids) = std::fs::read_to_string(&file) else { continue };
+        let _ = std::fs::remove_file(&file);
+        let a = app.clone();
+        let _ = app.run_on_main_thread(move || ids.lines().for_each(|id| windows::on_menu(&a, id)));
+    });
+}
+
 fn main() {
     stage("main");
     priority::raise();
@@ -104,7 +123,7 @@ fn main() {
     if store::test_folder().is_none() {
         b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| windows::set_hidden(app, false)));
     }
-    b.invoke_handler(tauri::generate_handler![view, showing, question, close_it, cancel, fit, drag, menu, settings, change, reset, clear_slow, ready])
+    b.invoke_handler(tauri::generate_handler![view, showing, question, close_it, cancel, fit, drag, hover, menu, settings, change, reset, clear_slow, ready])
         .on_menu_event(|app, e| windows::on_menu(app, e.id().as_ref()))
         .setup(|app| {
             let app = app.handle();
@@ -115,8 +134,10 @@ fn main() {
             windows::make_widget(app);
             // The menu that opens it isn't a page, so a test can't click it.
             if store::test_folder().is_some() && std::env::var_os("ICPU_TEST_SETTINGS").is_some() {
-                windows::open_settings(app);
+                windows::open_settings(app, "");
             }
+            #[cfg(debug_assertions)]
+            obey(app);
             Ok(())
         })
         .build(tauri::generate_context!())

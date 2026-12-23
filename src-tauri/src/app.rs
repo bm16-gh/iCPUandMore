@@ -8,7 +8,7 @@ use crate::model::Group;
 use crate::model::{Outcome, ProcId};
 use crate::sample::Sampler;
 use crate::slow::{self, Moment, Watch};
-use crate::store::{self, Settings};
+use crate::store::{self, Corner, Settings};
 use crate::view::{self, Latest, Showing, View};
 use crate::{close, safety, startup, windows};
 use serde::Serialize;
@@ -46,6 +46,15 @@ pub struct Core {
     pub placed: Option<(i32, i32)>,
     /// How big the page last said it is, before the size setting.
     pub fitted: Option<(f64, f64)>,
+    /// Click thru: whether something is watching for Ctrl, and whether the mouse passes through the widget right now.
+    pub watching: bool,
+    pub through: bool,
+    /// The mouse brought it forward from behind other windows.
+    pub peeking: bool,
+    /// For a widget pinned to a corner: the part of the screen it was fitted to, and where that put it.
+    pub settled: Option<windows::Settled>,
+    /// The user asked for new figures, so the list of processes is read too.
+    fresh: bool,
     pub question: Option<Question>,
     latest: Arc<Latest>,
     showing: Showing,
@@ -97,6 +106,11 @@ pub fn start(app: &AppHandle) {
             home: None,
             placed: None,
             fitted: None,
+            watching: false,
+            through: false,
+            peeking: false,
+            settled: None,
+            fresh: false,
             question: None,
             latest: Arc::default(),
             showing: Showing::default(),
@@ -121,6 +135,7 @@ pub fn start(app: &AppHandle) {
 pub fn new_page(app: &AppHandle) -> Settings {
     let mut c = core(app);
     (c.showing, c.sent, c.fitted) = (Showing::default(), String::new(), None);
+    (c.through, c.peeking) = (false, false); // a new window takes the mouse
     c.settings.clone()
 }
 
@@ -129,19 +144,24 @@ pub fn wake(app: &AppHandle) {
     let _ = app.state::<App>().wake.send(());
 }
 
+pub fn refresh(app: &AppHandle) {
+    core(app).fresh = true;
+    wake(app);
+}
+
 fn read(app: &AppHandle, woken: &mpsc::Receiver<()>) {
     let (mut sampler, mut judge, mut watch) = (Sampler::new(), safety::Judge::new(), Watch::default());
     let elevated = safety::elevated();
     let (mut listed, mut groups, mut hidden_since) = (None::<Instant>, Arc::default(), None::<Instant>);
     loop {
         let began = Instant::now();
-        let (hidden, list) = {
-            let c = core(app);
-            (c.hidden, c.showing.list)
+        let (hidden, list, fresh) = {
+            let mut c = core(app);
+            (c.hidden, c.showing.list, std::mem::take(&mut c.fresh))
         };
         // Turns come a few milliseconds early or late.
         let old = Duration::from_millis(200) + listed.map_or(Duration::MAX / 2, |t| t.elapsed());
-        let reading = if old >= if hidden { LIST_HIDDEN } else if list { Duration::ZERO } else { LIST_CLOSED } {
+        let reading = if old >= if hidden && !fresh { LIST_HIDDEN } else if list || fresh { Duration::ZERO } else { LIST_CLOSED } {
             listed = Some(began);
             let reading = sampler.read();
             let raws: Vec<_> = reading.procs.iter().map(|p| p.raw.clone()).collect();
@@ -160,6 +180,7 @@ fn read(app: &AppHandle, woken: &mpsc::Receiver<()>) {
         if !hidden {
             hidden_since = None;
             send(app);
+            windows::follow(app);
         } else if hidden_since.get_or_insert(began).elapsed() >= crate::windows::KEEP_HIDDEN {
             crate::windows::drop_page(app);
         }
@@ -274,6 +295,11 @@ pub fn change(app: &AppHandle, change: serde_json::Value) -> Result<(), String> 
     }
     {
         let mut c = core(app);
+        if c.settings.corner != Corner::Free && new.corner == Corner::Free {
+            // It stays where it is until it's dragged.
+            c.home = c.placed.or(c.home);
+            c.settings.position = c.home;
+        }
         // It may have been dragged since.
         c.settings = Settings { position: c.settings.position, ..new.tidy() };
         c.unsaved = true;

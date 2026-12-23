@@ -25,7 +25,7 @@ DATA = """
     return { id: `${pid}-1`, pid, cpu: cpu * s, memory: gb * s * GB, committed: gb * s * GB * 1.3, gpu: i || !gpu ? null : gpu, frozen: false };
   }) }] });
   Object.assign(data, {
-    theme: "Clean Slate", mode: "dark",
+    fade: false, // the pictures are taken with no mouse on the page
     totals: { cpu: 46, cpu_level: 0, memory: 78, memory_level: 1, gpu: 58, gpu_level: 0 },
     under: { cpu: "blender 24%", memory: "24.9 of 31.9 GB, chrome 7.4 GB", gpu: "blender 52%" },
     programs: [
@@ -41,7 +41,7 @@ DATA = """
   data.admin.count = 21; data.essentials.count = 184;
   const invoke = window.__TAURI__.core.invoke;
   window.__TAURI__.core.invoke = async (name, args) => name === "settings"
-    ? { theme: "Clean Slate", mode: "dark", on_top: true, size: 100, opacity: 100, yellow: 75, red: 90, start_with_windows: false, version: "0.1.0", slow: [] }
+    ? { ...settings, version: "0.2.0", slow: [] }
     : invoke(name, args);
 }
 """
