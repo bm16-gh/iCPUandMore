@@ -1,0 +1,94 @@
+@font-face {
+  font-family: Geist;
+  src: url(fonts/geist-latin-wght-normal.woff2) format("woff2");
+  font-weight: 100 900;
+}
+
+/* Colours (--bg, --tx and so on) are set from themes.js. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body {
+  font: 12px/1.35 Geist, system-ui, sans-serif;
+  color: var(--tx);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: inherit; }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; border-radius: 4px; }
+.d { color: var(--dm); }
+.bad { color: var(--bad); }
+
+.w { width: 450px; padding: 12px 18px; border: 1px solid var(--bd); border-radius: 12px; background: var(--bg); }
+.face { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; }
+.face img { display: block; width: 96px; height: 96px; }
+
+/* ---------- CPU, Memory, GPU ---------- */
+.m { display: grid; grid-template-columns: 62px 1fr 44px; gap: 4px 10px; align-items: center; width: 100%; padding: 7px 0; text-align: left; }
+.m b { font-size: 13px; }
+.m .n { min-height: 19px; font-size: 14px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.m small { grid-column: 2 / 4; min-height: 16px; font-size: 12px; color: var(--dm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m[aria-expanded=true] b { color: var(--ac); }
+.bar { height: 5px; border-radius: 3px; background: var(--tr); overflow: hidden; }
+.bar i { display: block; width: 0; height: 5px; border-radius: 3px; background: var(--ac); }
+.l1 .bar i { background: var(--wn); }
+.l1 .n { color: var(--wn); }
+.l2 .bar i { background: var(--bad); }
+.l2 .n { color: var(--bad); }
+
+/* ---------- rows ---------- */
+.r { display: grid; grid-template-columns: minmax(0, 1fr) 42px 54px 44px 46px; gap: 0 8px; align-items: center; width: 100%; min-height: 32px; border-top: 1px solid var(--rl); font-variant-numeric: tabular-nums; }
+.r > :not(:first-child) { text-align: right; white-space: nowrap; }
+.r > :first-child { display: flex; align-items: baseline; gap: 5px; min-width: 0; text-align: left; white-space: nowrap; }
+.r b { font-size: 13px; }
+.r b, .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
+.r > :first-child > :not(b, .cut) { flex: none; }
+.h { border: 0; color: var(--dm); }
+.h .on { color: var(--tx); font-weight: 700; }
+.g { border-top-color: var(--bd); }
+.a { display: inline-block; flex: none; width: 9px; color: var(--dm); text-align: center; }
+[aria-expanded=true] > .a, [aria-expanded=true] > :first-child > .a { rotate: 90deg; }
+.p { border: 0; min-height: 28px; }
+.p > :first-child { padding-left: 20px; }
+.p .note { grid-column: 1 / -1; padding: 0 0 6px 20px; text-align: left; white-space: normal; }
+.gone { color: var(--dm); opacity: .55; }
+.gone .c, .gone .all { visibility: hidden; }
+
+/* Scrolling is handled in widget.js, so the browser's own adjusting is off. */
+.list { height: 330px; margin-right: -12px; padding-right: 12px; overflow: hidden auto; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--tr) transparent; }
+#admin { height: auto; max-height: 172px; }
+
+.c { padding: 4px 0; color: var(--dm); opacity: 0; }
+.p:hover .c, .c:focus-visible { opacity: 1; }
+.c:hover { color: var(--tx); }
+.folder { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 4px 0 2px 20px; }
+.folder > :first-child { display: flex; gap: 6px; min-width: 0; white-space: nowrap; }
+.folder .label { flex: none; max-width: 50%; font-weight: 600; }
+.allb { display: flex; justify-content: flex-end; padding: 4px 0 10px; }
+.all { flex: none; border: 1px solid var(--bd); border-radius: 6px; padding: 3px 10px; color: var(--dm); }
+.all:hover { color: var(--tx); }
+
+/* ---------- the question ---------- */
+.ask { display: grid; grid-template-columns: auto minmax(0, 1fr) 104px; gap: 6px 12px; align-items: center; margin: 4px 0 8px; padding: 4px; border: 1px solid var(--bad); border-radius: 8px; }
+.ask p { grid-column: 1 / 3; min-height: 16px; margin: 4px 0 0 6px; font-weight: 600; overflow-wrap: anywhere; }
+.ask ul { grid-column: 1 / 3; margin: 0 0 0 6px; padding: 0; list-style: none; color: var(--wn); overflow-wrap: anywhere; }
+.hold { position: relative; margin: 0 0 4px 6px; padding: 4px 12px; border: 1px solid var(--bad); border-radius: 6px; overflow: hidden; font-weight: 600; touch-action: none; }
+/* The fill grows by transform, which the graphics card does alone. It's the only thing that moves. */
+.hold i { position: absolute; inset: 0; background: var(--bad); opacity: .55; transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.hold.go i { transform: scaleX(1); transition: transform 1s linear; }
+.hold span { position: relative; pointer-events: none; }
+.no { position: relative; grid-column: 3; grid-row: 1 / 4; align-self: stretch; border: 1px solid var(--bd); border-radius: 6px; font-weight: 600; text-align: center; }
+.no:hover { background: var(--side); }
+/* Takes in the box's edge, so a second click never lands beside it. */
+.no::after { content: ""; position: absolute; inset: -6px; }
+.job { display: flex; align-items: center; gap: 12px; min-height: 28px; padding: 3px 0 3px 20px; }
+.job > :first-child { flex: 1; min-width: 0; }
+.job .all { color: var(--tx); }
+
+.say { min-height: 24px; padding-top: 6px; color: var(--dm); overflow-wrap: anywhere; }
+.slow { display: flex; gap: 5px; width: 100%; padding: 4px 0; color: var(--dm); }
+.slow:hover { color: var(--tx); }
+#moments { max-height: 116px; margin-right: -12px; padding-right: 12px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--tr) transparent; }
+.moment { padding: 3px 0 3px 14px; }
+.moment > div { overflow-wrap: anywhere; }

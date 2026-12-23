@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iCPU and More</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main class="w" id="card" hidden>
+  <div class="face">
+  <img src="emblem.webp" alt="" draggable="false">
+  <div>
+  <button class="m" data-sort="cpu" aria-expanded="false" aria-controls="open"><b>CPU</b><span class="bar"><i></i></span><span class="n"></span><small></small></button>
+  <button class="m" data-sort="memory" aria-expanded="false" aria-controls="open"><b>Memory</b><span class="bar"><i></i></span><span class="n"></span><small></small></button>
+  <button class="m" data-sort="gpu" aria-expanded="false" aria-controls="open"><b>GPU</b><span class="bar"><i></i></span><span class="n"></span><small></small></button>
+  </div>
+  </div>
+  <div id="open" hidden>
+    <div class="r h" id="head"><span>Program</span><span data-col="cpu">CPU</span><span data-col="memory">Memory</span><span data-col="gpu">GPU</span><span></span></div>
+    <div class="list" id="list"></div>
+    <div id="fixed"></div>
+    <div class="list" id="admin" hidden></div>
+    <div id="essentials"></div>
+    <div class="say" id="say" role="status"></div>
+    <div id="slow" hidden>
+      <button class="slow" aria-expanded="false" aria-controls="moments"><span class="a">›</span>Slow moments <span id="slow-count"></span></button>
+      <div id="moments" hidden></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

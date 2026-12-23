@@ -1,0 +1,176 @@
+<p align="center"><img src="ui/emblem.webp" width="240" alt="The iCPU and More emblem. The letters CPU form an eye on a circuit board"></p>
+
+<h1 align="center">iCPU and More</h1>
+
+A small Windows desktop widget that shows what is using your CPU, memory and GPU. It also closes programs that are safe to close.
+
+![The closed widget beside the open one. The open one lists programs by name, with a question about closing one node process](docs/widget.png)
+
+[Download](../../releases/latest) · [Using it](#using-it) · [What can be closed](#what-can-be-closed) · [Privacy](#privacy) · [Building](#building)
+
+## What it shows
+
+- **CPU, memory and GPU**, each with the program using the most. A figure turns yellow at 75% and red at 90%, and you can change both.
+- **Programs grouped by name.** Open one to see its PIDs, and close one of them or all of them.
+- **System Essentials**, one row with the combined use of everything Windows needs. It can't be opened or closed.
+- **Needs admin**, a list of services and programs that Windows won't let an ordinary program close. You can look but not close.
+- **Slow moments**, a list of times the PC slowed down and what was busiest.
+
+## Installing
+
+You need 64-bit Windows 10 or 11. It has been tested on Windows 11 only.
+
+1. Download `iCPU.and.More.setup.exe` from the [latest release](../../releases/latest).
+2. To check your download, open PowerShell in its folder and run this. The result should match the SHA-256 posted beside the download.
+
+   ```powershell
+   Get-FileHash "iCPU.and.More.setup.exe"
+   ```
+
+3. Run it.
+
+> [!NOTE]
+> The installer isn't signed, so Windows may say "Windows protected your PC". Choose "More info", then "Run anyway".
+
+It installs for your account only and doesn't need an administrator. The app uses Microsoft Edge WebView2, which Windows 11 already has. If yours is missing, the installer runs Microsoft's own setup for it, which needs the internet.
+
+The first start can take 10 to 20 seconds on a busy PC. Later starts take a few seconds.
+
+To remove the app, use Windows Settings, then Apps. Your settings and slow moments stay unless you tick "Delete the application data".
+
+## Using it
+
+| To do this | Do this |
+|:--|:--|
+| Open the list | Click CPU, Memory or GPU. The list is sorted by the one you clicked. |
+| See a program's PIDs | Click the program |
+| Close one PID | Point at it, click Close, then hold "Hold to close" for one second |
+| Close all of a program's PIDs | Open the program, click "Close all", then hold the button |
+| Move the widget | Drag it |
+| Open the menu | Right-click the widget or the tray icon |
+| Hide or show it | Click the tray icon |
+| Change settings | Choose Settings in the menu |
+| Stop it | Choose Quit in the menu |
+
+Settings has ten themes in dark and light, the widget's size and opacity, the warning levels, "Keep in front" and "Start with Windows".
+
+![The Themes page in Settings](docs/settings.png)
+
+<sub>The pictures show the app's own pages with made-up figures.</sub>
+
+## What can be closed
+
+A program can be closed only if all of these are true:
+
+- It runs under your account, and not as administrator.
+- It isn't in the Windows folder, apart from a short list of tools such as Notepad and PowerShell.
+- It isn't a service, and Windows doesn't mark it as critical.
+- Windows let the app check all of this.
+
+Anything that fails a check goes in Needs admin or System Essentials.
+
+> [!IMPORTANT]
+> "Safe to close" means Windows keeps working. Closing a program still stops what it was doing, and unsaved work can be lost.
+
+A program with a window is asked to close first, so it can offer to save. If it's still open after 5 seconds, you can choose "Force close", which you also have to hold. A program without a window is ended straight away.
+
+The question warns you if closing would also stop a terminal, Docker, WSL or a VPN.
+
+<details>
+<summary><b>How closing by accident is prevented</b></summary>
+
+- A program has to be opened before a close button appears.
+- Cancel sits under the mouse, so a double-click cancels.
+- A click, a short press or sliding off the button does nothing.
+- Rows don't move while the mouse is over the list.
+- The question goes away after 10 seconds.
+- Windows reuses PIDs. The app checks that a PID still belongs to the same program before closing it.
+
+</details>
+
+<details>
+<summary><b>How the figures are worked out</b></summary>
+
+- CPU is a share of the whole PC, so all programs together reach 100%.
+- Memory is what a program holds that no other program shares, as in Task Manager's main list. An opened program also shows committed memory, which is what Windows has promised it.
+- GPU is the busiest part of the graphics card. It's blank for a program that isn't using it. The total also counts software-only graphics adapters.
+- "Other" is CPU use that belongs to no listed process, such as ones that ended between readings.
+
+</details>
+
+<details>
+<summary><b>What counts as a slow moment</b></summary>
+
+- CPU over 90% for 10 seconds
+- Committed memory passing 90% of its limit
+- A window that stops responding
+- The widget itself being held up for more than 3 seconds
+
+The newest 200 are kept. You can read and clear them in Settings.
+
+</details>
+
+## What it costs
+
+On a 16-thread PC under full load, the whole app used about 0.1% of the CPU with the list closed, 0.2 to 0.4% with it open, and 0.02% while hidden. It used about 105 MB of memory on the screen and 15 MB hidden.
+
+## Privacy
+
+The app never connects to the internet itself, and has no accounts or tracking. It saves two files in `%APPDATA%\icpu-and-more`: your settings, and the slow moments. Slow moments hold program names and figures, never command lines.
+
+Its windows are drawn by Microsoft Edge WebView2, which keeps its own working files in `%LOCALAPPDATA%\app.icpuandmore.desktop`. WebView2 is Microsoft's, and may send Microsoft diagnostics of its own.
+
+## Building
+
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org), and the "Desktop development with C++" part of the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/). Then run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File src-tauri/build.ps1
+```
+
+The installer goes in `installers`, with its SHA-256. The script keeps the path of your home folder out of the program and stops if it finds your Windows user name in it.
+
+If you change the libraries, run `python src-tauri/make-licenses.py` first. It updates `THIRD-PARTY-LICENSES.txt`, which is installed with the app.
+
+<details>
+<summary><b>Running the tests</b></summary>
+
+The Python checks need `pip install -r tests/requirements.txt` and Microsoft Edge.
+
+```powershell
+cd src-tauri; cargo test; cargo build; cd ..
+python tests/ui_check.py         # the widget's page, with made-up data
+python tests/app_check.py        # the real app. It closes only programs it started.
+python tests/settings_check.py   # the real settings window
+```
+
+After `build.ps1`, these check the finished program. Quit the widget first.
+
+```powershell
+python tests/hide_check.py       # hiding unloads the page
+python tests/restart_check.py    # quitting and reopening straight away
+```
+
+</details>
+
+<details>
+<summary><b>Where things are</b></summary>
+
+| Folder or file | What's in it |
+|:--|:--|
+| `src-tauri/src/safety.rs` | The only place that decides what can be closed |
+| `src-tauri/src/close.rs` | The only place that closes anything |
+| `src-tauri/src/sample.rs`, `list.rs` | Reading Windows' figures |
+| `src-tauri/src/slow.rs` | What counts as a slow moment |
+| `src-tauri/src/view.rs` | Turns the figures into what the widget shows |
+| `src-tauri/src/app.rs` | The threads and the app's state |
+| `src-tauri/src/windows.rs` | Windows, menu and tray icon |
+| `ui/` | The pages, in plain HTML, CSS and JavaScript |
+| `docs/make_pictures.py` | Remakes the pictures on this page, and `docs/social.png`, which GitHub can show for shared links |
+| `src-tauri/make-icons.py` | Remakes the icons and installer pictures from `src-tauri/icons/emblem.webp` |
+
+</details>
+
+## License
+
+iCPU and More is under the [MIT License](LICENSE). The font is Geist, under the SIL Open Font License in [`ui/fonts/LICENSE`](ui/fonts/LICENSE). The licenses of the libraries inside the app are in [`THIRD-PARTY-LICENSES.txt`](THIRD-PARTY-LICENSES.txt).

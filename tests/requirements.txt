@@ -1,0 +1,4 @@
+# For the tests, and for remaking the pictures and icons. The app itself doesn't use Python.
+pillow==13.0.0
+playwright==1.62.0
+psutil==7.2.2

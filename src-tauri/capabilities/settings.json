@@ -1,0 +1,6 @@
+{
+  "identifier": "settings",
+  "description": "The settings window. It can't see or close programs.",
+  "windows": ["settings"],
+  "permissions": ["core:event:allow-listen", "allow-settings", "allow-change", "allow-reset", "allow-clear-slow", "allow-ready"]
+}
